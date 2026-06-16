@@ -11,7 +11,15 @@ import (
 	"syscall"
 	"time"
 
+	"connectrpc.com/connect"
+	"connectrpc.com/grpcreflect"
+	"git.xsenth.com/neosenth/vihi-payment-service/internal/accountdeletion"
 	"git.xsenth.com/neosenth/vihi-payment-service/internal/config"
+	"git.xsenth.com/neosenth/vihi-payment-service/internal/handler"
+	"git.xsenth.com/neosenth/vihi-payment-service/internal/payment"
+	"git.xsenth.com/neosenth/vihi-payment-service/internal/repository"
+	"git.xsenth.com/neosenth/vihi-payment-service/internal/service"
+	natspkg "git.xsenth.com/neosenth/vihi-payment-service/pkg/nats"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
 	"golang.org/x/net/http2"
@@ -24,11 +32,10 @@ import (
 // PaymentProvider ports-&-adapters seam (MockPaymentProvider by default).
 //
 // This file is the service bootstrap. It mirrors the structure of
-// vihi-gig-service/cmd/server/main.go. The Connect handlers, repositories,
-// payment provider wiring, NATS publisher, and account-deletion worker are
-// added in Stage A/C of PIVOT_IMPLEMENTATION_PLAN.md (after the payment proto
-// is published in vihi-gen-go). The server is HTTP/2 (h2c) ready so Connect
-// handlers drop in without transport changes.
+// vihi-gig-service/cmd/server/main.go: config -> DB pool -> repositories ->
+// PaymentProvider (selected from cfg.Payment.Provider) -> NATS publisher ->
+// service -> Connect handlers (public + internal) on the h2c mux + grpcreflect
+// + account-deletion worker. The server is HTTP/2 (h2c) ready.
 func main() {
 	log.Println("Starting vihi-payment-service...")
 
@@ -45,12 +52,82 @@ func main() {
 	defer db.Close()
 	log.Println("Connected to PostgreSQL")
 
-	mux := http.NewServeMux()
+	// Repository
+	repo := repository.NewRepository(db)
 
-	// TODO(Stage A/C — PIVOT_IMPLEMENTATION_PLAN.md §2): register
-	//   handler.NewPaymentServiceHandler / NewInternalPaymentServiceHandler here,
-	//   construct the PaymentProvider from cfg.Payment.Provider, wire the NATS
-	//   payment-event publisher, and enable grpcreflect for gateway discovery.
+	// Optional NATS producer for payment internal events (consumed by gig-service).
+	var producer *natspkg.Producer
+	if len(cfg.NATS.Servers) > 0 && cfg.NATS.PaymentEventsSubject != "" {
+		producer, err = natspkg.NewProducer(cfg.NATS.Servers, cfg.NATS.AuthToken, cfg.NATS.PaymentEventsSubject)
+		if err != nil {
+			log.Fatalf("Failed to create payment events NATS producer: %v", err)
+		}
+		defer producer.Close()
+		log.Printf("Payment events NATS producer initialized: subject=%s", cfg.NATS.PaymentEventsSubject)
+	} else {
+		log.Println("NATS not configured; payment event publishing disabled")
+	}
+
+	var emit payment.EmitFunc
+	if producer != nil {
+		emit = producer.EmitFunc()
+	}
+
+	// PaymentProvider (mock today; razorpay/cashfree return an explicit
+	// unimplemented error — never a fake — PIVOT_IMPLEMENTATION_PLAN.md §2.6).
+	provider, err := payment.NewProvider(payment.ProviderParams{
+		Provider:    cfg.Payment.Provider,
+		MockMode:    cfg.Payment.MockMode,
+		Currency:    cfg.Payment.Currency,
+		SettleDelay: cfg.Payment.MockSettleDelay,
+		Emit:        emit,
+	})
+	if err != nil {
+		log.Fatalf("Failed to construct payment provider: %v", err)
+	}
+	log.Printf("Payment provider initialized: %s (mock mode=%s)", provider.Name(), cfg.Payment.MockMode)
+
+	// Domain service
+	paymentSvc := service.NewPaymentService(repo, provider, emit, service.Config{
+		Provider:       cfg.Payment.Provider,
+		PlatformFeeBPS: cfg.Payment.PlatformFeeBPS,
+		Currency:       cfg.Payment.Currency,
+	})
+
+	// Connect handlers (no auth interceptor: PaymentService is gateway-fronted,
+	// InternalPaymentService is machine-only behind the network boundary).
+	paymentHandler := handler.NewPaymentHandler(paymentSvc)
+	internalHandler := handler.NewInternalPaymentHandler(paymentSvc)
+	interceptors := connect.WithInterceptors()
+
+	publicPath, publicConnectHandler := handler.NewPaymentServiceHandler(paymentHandler, interceptors)
+	internalPath, internalConnectHandler := handler.NewInternalPaymentServiceHandler(internalHandler, interceptors)
+
+	mux := http.NewServeMux()
+	mux.Handle(publicPath, publicConnectHandler)
+	mux.Handle(internalPath, internalConnectHandler)
+
+	// gRPC reflection for gateway discovery (both service names).
+	if cfg.Service.EnableReflection {
+		reflector := grpcreflect.NewStaticReflector(
+			handler.PaymentServiceName,
+			handler.InternalPaymentServiceName,
+		)
+		mux.Handle(grpcreflect.NewHandlerV1(reflector))
+		mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))
+		log.Printf("gRPC reflection enabled for %s & %s", handler.PaymentServiceName, handler.InternalPaymentServiceName)
+	}
+
+	// Account-deletion worker (redact-not-delete financial rows).
+	workerCtx, workerCancel := context.WithCancel(context.Background())
+	defer workerCancel()
+	deletionWorker := accountdeletion.NewWorker(db, cfg.NATS.Servers, cfg.NATS.AuthToken, cfg.NATS.UserEventsSubject)
+	if err := deletionWorker.Start(workerCtx); err != nil {
+		log.Printf("Account deletion worker disabled: %v", err)
+	} else {
+		defer deletionWorker.Stop()
+		log.Println("Account deletion worker started")
+	}
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)

@@ -11,8 +11,6 @@
 // The customer authorizes funds on the PSP's hosted page (a server-hosted
 // redirect URL); the service only ever holds opaque provider references.
 //
-// The interface, MockPaymentProvider, the internal event model, the repository,
-// and the Connect handlers are implemented in Stage A/C of
-// PIVOT_IMPLEMENTATION_PLAN.md (§2), after the payment proto is published in
-// vihi-gen-go. This package is the marker for that boundary.
+// The interface lives in provider.go, the internal event model in event.go, and
+// MockPaymentProvider in mock.go. See PIVOT_IMPLEMENTATION_PLAN.md §2.
 package payment
