@@ -1,0 +1,2 @@
+# Migrations live here (golang-migrate, -seq).
+# Stage A adds 000001_payments_rail.{up,down}.sql — see PIVOT_IMPLEMENTATION_PLAN.md §2.4.
