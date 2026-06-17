@@ -99,7 +99,7 @@ func (w *Worker) run(ctx context.Context, js nats.JetStreamContext) {
 		msgs, err := w.sub.Fetch(1, nats.Context(fetchCtx))
 		cancel()
 		if err != nil {
-			if errors.Is(err, nats.ErrTimeout) || strings.Contains(err.Error(), "timeout") {
+			if errors.Is(err, nats.ErrTimeout) || errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "timeout") {
 				continue
 			}
 			log.Printf("payment account deletion fetch failed: %v", err)

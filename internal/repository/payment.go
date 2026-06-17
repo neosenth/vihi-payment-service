@@ -211,8 +211,8 @@ func (r *Repository) MarkEscrowRefundedTx(ctx context.Context, tx *sqlx.Tx, inte
 func markEscrowStatus(ctx context.Context, exec dbExecutor, intentID uuid.UUID, status string) error {
 	const q = `
 		UPDATE escrow_holds
-		SET internal_status = $2,
-		    released_at = CASE WHEN $2 IN ('released','refunded') THEN COALESCE(released_at, NOW()) ELSE released_at END
+		SET internal_status = $2::text,
+		    released_at = CASE WHEN $2::text IN ('released','refunded') THEN COALESCE(released_at, NOW()) ELSE released_at END
 		WHERE payment_intent_id = $1`
 	if _, err := exec.ExecContext(ctx, q, intentID, status); err != nil {
 		return fmt.Errorf("mark escrow %s: %w", status, err)
