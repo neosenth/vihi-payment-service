@@ -1,6 +1,6 @@
 // Package nats publishes provider-agnostic payment InternalEvents to NATS
-// JetStream. gig-service consumes the subject (vihi.payment.events) to drive
-// workflow transitions. Mirrors vihi-gig-service/pkg/nats/producer.go.
+// JetStream. booking-service consumes the subject (vihi.payment.events) to drive
+// workflow transitions. Mirrors vihi-booking-service/pkg/nats/producer.go.
 package nats
 
 import (

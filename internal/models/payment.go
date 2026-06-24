@@ -1,7 +1,7 @@
 // Package models holds the DB row structs for vihi-payment-service. Money is in
 // minor units (int64); provider refs are nullable; internal_status is the
 // INTERNAL enum (see internal/payment.InternalStatus). Mirrors the sqlx + db-tag
-// conventions of vihi-gig-service/internal/models.
+// conventions of vihi-booking-service/internal/models.
 package models
 
 import (
@@ -67,7 +67,7 @@ const (
 type PaymentIntent struct {
 	ID                 uuid.UUID      `db:"id"`
 	BookingID          uuid.UUID      `db:"booking_id"`
-	GigID              uuid.NullUUID  `db:"gig_id"`
+	ServiceID          uuid.NullUUID  `db:"service_id"`
 	WorkflowInstanceID uuid.NullUUID  `db:"workflow_instance_id"`
 	PayerID            uuid.UUID      `db:"payer_id"`
 	PayeeID            uuid.UUID      `db:"payee_id"`
@@ -159,7 +159,7 @@ type ProviderPayoutAccount struct {
 type Dispute struct {
 	ID              uuid.UUID      `db:"id"`
 	PaymentIntentID uuid.UUID      `db:"payment_intent_id"`
-	GigID           uuid.NullUUID  `db:"gig_id"`
+	ServiceID       uuid.NullUUID  `db:"service_id"`
 	BookingID       uuid.UUID      `db:"booking_id"`
 	RaisedBy        uuid.UUID      `db:"raised_by"`
 	Status          string         `db:"status"`

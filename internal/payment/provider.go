@@ -44,7 +44,7 @@ type PaymentProvider interface {
 type CreateIntentRequest struct {
 	IdempotencyKey   string
 	BookingID        string
-	GigID            string
+	ServiceID        string
 	PayerID          string
 	PayeeID          string
 	Currency         string

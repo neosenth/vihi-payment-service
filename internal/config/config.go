@@ -1,5 +1,5 @@
 // Package config loads vihi-payment-service configuration from the environment.
-// It mirrors the conventions of vihi-gig-service/internal/config.
+// It mirrors the conventions of vihi-booking-service/internal/config.
 package config
 
 import (
@@ -16,7 +16,6 @@ type Config struct {
 	Database DatabaseConfig
 	Payment  PaymentConfig
 	NATS     NATSConfig
-	Upstream UpstreamConfig
 }
 
 // ServiceConfig holds HTTP server + service-identity settings.
@@ -68,7 +67,7 @@ type PaymentConfig struct {
 }
 
 // NATSConfig holds the JetStream connection + the payment-events subject the
-// service publishes to (consumed by gig-service). It also carries the
+// service publishes to (consumed by booking-service). It also carries the
 // account-deletion subject for the redact-not-delete worker.
 type NATSConfig struct {
 	Servers              []string
@@ -76,12 +75,6 @@ type NATSConfig struct {
 	Durable              string
 	PaymentEventsSubject string
 	UserEventsSubject    string
-}
-
-// UpstreamConfig holds base URLs for service-to-service Internal* RPCs.
-type UpstreamConfig struct {
-	UserServiceBaseURL string
-	GigServiceBaseURL  string
 }
 
 // Load reads configuration from the environment, applying defaults, and
@@ -123,10 +116,6 @@ func Load() (*Config, error) {
 			Durable:              getenv("NATS_DURABLE", "vihi-payment-service-group"),
 			PaymentEventsSubject: getenv("NATS_SUBJECT_PAYMENT_EVENTS", "vihi.payment.events.v1"),
 			UserEventsSubject:    getenv("NATS_SUBJECT_USER_EVENTS", "vihi.user.account_deletion.purge_requested"),
-		},
-		Upstream: UpstreamConfig{
-			UserServiceBaseURL: getenv("USER_SERVICE_BASE_URL", "http://localhost:8001"),
-			GigServiceBaseURL:  getenv("GIG_SERVICE_BASE_URL", "http://localhost:8011"),
 		},
 	}
 	if err := cfg.Validate(); err != nil {

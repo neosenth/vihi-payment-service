@@ -2,7 +2,7 @@
 // Every money-mutating method has a *Tx variant so a CreateAdvanceIntent /
 // ReleaseEscrow / RefundPayment can persist the intent + escrow/payout/refund +
 // balanced ledger rows in a single transaction. Mirrors the sqlx conventions of
-// vihi-gig-service/internal/repository.
+// vihi-booking-service/internal/repository.
 package repository
 
 import (

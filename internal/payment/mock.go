@@ -28,7 +28,7 @@ const (
 
 // MockPaymentProvider implements PaymentProvider with simulated money. It NEVER
 // drives a workflow transition itself: it returns a result AND emits
-// InternalEvents through the injected EmitFunc, and the gig-service consumer is
+// InternalEvents through the injected EmitFunc, and the booking-service consumer is
 // the only thing that applies transitions (PIVOT_IMPLEMENTATION_PLAN.md §2.3 /
 // §2.9 #4). CreatePaymentIntent in particular only AUTHORIZES — it never returns
 // HELD and never emits EscrowHeld; holding happens at ConfirmOrCapture.

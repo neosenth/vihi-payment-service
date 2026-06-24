@@ -158,7 +158,7 @@ func intentToProto(p *models.PaymentIntent) *paymentv1.Payment {
 	return &paymentv1.Payment{
 		Id:                p.ID.String(),
 		BookingId:         p.BookingID.String(),
-		GigId:             nullUUIDString(p.GigID),
+		ServiceId:         nullUUIDString(p.ServiceID),
 		PayerId:           p.PayerID.String(),
 		PayeeId:           p.PayeeID.String(),
 		AmountMinor:       p.AmountMinor,
@@ -304,7 +304,7 @@ func disputeToProto(d *models.Dispute) *paymentv1.Dispute {
 	return &paymentv1.Dispute{
 		Id:           d.ID.String(),
 		PaymentId:    d.PaymentIntentID.String(),
-		GigId:        nullUUIDString(d.GigID),
+		ServiceId:    nullUUIDString(d.ServiceID),
 		BookingId:    d.BookingID.String(),
 		RaisedBy:     d.RaisedBy.String(),
 		Status:       disputeStatusToProto(d.Status),

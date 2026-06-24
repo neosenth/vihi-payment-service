@@ -2,7 +2,7 @@
 // (never deletes) financial rows on a user account-deletion purge request, and
 // deactivates the user's payout account. Financial records must be retained for
 // audit/compliance — only PII-bearing free-text fields are nulled; amounts and
-// ledger rows are kept. Mirrors vihi-gig-service/internal/accountdeletion/worker.go.
+// ledger rows are kept. Mirrors vihi-booking-service/internal/accountdeletion/worker.go.
 package accountdeletion
 
 import (

@@ -52,7 +52,7 @@ func (r *Repository) WithTx(ctx context.Context, fn func(tx *sqlx.Tx) error) err
 // ----------------------------------------------------------------------------
 
 const paymentIntentColumns = `
-	id, booking_id, gig_id, workflow_instance_id, payer_id, payee_id,
+	id, booking_id, service_id, workflow_instance_id, payer_id, payee_id,
 	amount_minor, platform_fee_minor, currency, internal_status, payment_type,
 	provider, provider_order_id, provider_payment_id, provider_metadata,
 	idempotency_key, last_error, created_at, updated_at`
@@ -67,7 +67,7 @@ func (r *Repository) UpsertIntentTx(ctx context.Context, tx *sqlx.Tx, in *models
 func upsertIntent(ctx context.Context, exec dbExecutor, in *models.PaymentIntent) (*models.PaymentIntent, error) {
 	const q = `
 		INSERT INTO payment_intents (
-			booking_id, gig_id, workflow_instance_id, payer_id, payee_id,
+			booking_id, service_id, workflow_instance_id, payer_id, payee_id,
 			amount_minor, platform_fee_minor, currency, internal_status, payment_type,
 			provider, provider_order_id, provider_payment_id, provider_metadata, idempotency_key
 		) VALUES (
@@ -77,7 +77,7 @@ func upsertIntent(ctx context.Context, exec dbExecutor, in *models.PaymentIntent
 		RETURNING ` + paymentIntentColumns
 	out := &models.PaymentIntent{}
 	if err := exec.QueryRowxContext(ctx, q,
-		in.BookingID, in.GigID, in.WorkflowInstanceID, in.PayerID, in.PayeeID,
+		in.BookingID, in.ServiceID, in.WorkflowInstanceID, in.PayerID, in.PayeeID,
 		in.AmountMinor, in.PlatformFeeMinor, in.Currency, in.InternalStatus, in.PaymentType,
 		in.Provider, in.ProviderOrderID, in.ProviderPaymentID, nullableJSON(in.ProviderMetadata), in.IdempotencyKey,
 	).StructScan(out); err != nil {
@@ -473,17 +473,17 @@ func (r *Repository) SetPayoutAccountStatus(ctx context.Context, userID uuid.UUI
 // disputes
 // ----------------------------------------------------------------------------
 
-const disputeColumns = `id, payment_intent_id, gig_id, booking_id, raised_by, status, reason, evidence_urls, resolved_by, resolved_at, created_at, updated_at`
+const disputeColumns = `id, payment_intent_id, service_id, booking_id, raised_by, status, reason, evidence_urls, resolved_by, resolved_at, created_at, updated_at`
 
 // CreateDisputeTx inserts a dispute.
 func (r *Repository) CreateDisputeTx(ctx context.Context, tx *sqlx.Tx, d *models.Dispute) (*models.Dispute, error) {
 	const q = `
-		INSERT INTO disputes (payment_intent_id, gig_id, booking_id, raised_by, status, reason, evidence_urls)
+		INSERT INTO disputes (payment_intent_id, service_id, booking_id, raised_by, status, reason, evidence_urls)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING ` + disputeColumns
 	out := &models.Dispute{}
 	if err := tx.QueryRowxContext(ctx, q,
-		d.PaymentIntentID, d.GigID, d.BookingID, d.RaisedBy, d.Status, d.Reason, d.EvidenceURLs,
+		d.PaymentIntentID, d.ServiceID, d.BookingID, d.RaisedBy, d.Status, d.Reason, d.EvidenceURLs,
 	).StructScan(out); err != nil {
 		return nil, fmt.Errorf("create dispute: %w", err)
 	}
@@ -554,8 +554,8 @@ func (r *Repository) ListDisputes(ctx context.Context, status string, page, page
 // review reads (admin)
 // ----------------------------------------------------------------------------
 
-// ListIntentsForReview returns intents matching a free-text query (booking/gig/
-// payer/payee id substring) and optional status, paginated.
+// ListIntentsForReview returns intents matching a free-text query (booking/
+// service/payer/payee id substring) and optional status, paginated.
 func (r *Repository) ListIntentsForReview(ctx context.Context, query, status string, page, pageSize int) ([]*models.PaymentIntent, int64, error) {
 	args := []interface{}{}
 	conds := []string{}
@@ -567,7 +567,7 @@ func (r *Repository) ListIntentsForReview(ctx context.Context, query, status str
 		args = append(args, "%"+query+"%")
 		n := len(args)
 		conds = append(conds, fmt.Sprintf(
-			"(booking_id::text ILIKE $%d OR gig_id::text ILIKE $%d OR payer_id::text ILIKE $%d OR payee_id::text ILIKE $%d OR id::text ILIKE $%d)",
+			"(booking_id::text ILIKE $%d OR service_id::text ILIKE $%d OR payer_id::text ILIKE $%d OR payee_id::text ILIKE $%d OR id::text ILIKE $%d)",
 			n, n, n, n, n))
 	}
 	where := ""

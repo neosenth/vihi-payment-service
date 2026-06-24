@@ -105,7 +105,7 @@ func (s *PaymentService) ListPaymentsForBooking(ctx context.Context, bookingID s
 type CreateAdvanceParams struct {
 	IdempotencyKey     string
 	BookingID          string
-	GigID              string
+	ServiceID          string
 	PayerID            string
 	PayeeID            string
 	ServiceAmountMinor int64
@@ -151,7 +151,7 @@ func (s *PaymentService) CreateAdvanceIntent(ctx context.Context, p CreateAdvanc
 	res, err := s.provider.CreatePaymentIntent(ctx, payment.CreateIntentRequest{
 		IdempotencyKey:   p.IdempotencyKey,
 		BookingID:        p.BookingID,
-		GigID:            p.GigID,
+		ServiceID:        p.ServiceID,
 		PayerID:          p.PayerID,
 		PayeeID:          p.PayeeID,
 		Currency:         currency,
@@ -168,7 +168,7 @@ func (s *PaymentService) CreateAdvanceIntent(ctx context.Context, p CreateAdvanc
 
 	intent := &models.PaymentIntent{
 		BookingID:        bookingID,
-		GigID:            parseNullUUID(p.GigID),
+		ServiceID:        parseNullUUID(p.ServiceID),
 		PayerID:          payerID,
 		PayeeID:          payeeID,
 		AmountMinor:      total,
@@ -200,7 +200,7 @@ func (s *PaymentService) CreateAdvanceIntent(ctx context.Context, p CreateAdvanc
 		Type:               payment.EventPaymentAuthorized,
 		PaymentIntentID:    saved.ID.String(),
 		BookingID:          saved.BookingID.String(),
-		GigID:              nullUUIDString(saved.GigID),
+		ServiceID:          nullUUIDString(saved.ServiceID),
 		WorkflowInstanceID: nullUUIDString(saved.WorkflowInstanceID),
 		AmountMinor:        saved.AmountMinor,
 		PlatformFeeMinor:   saved.PlatformFeeMinor,
@@ -499,7 +499,7 @@ func (s *PaymentService) RaiseDispute(ctx context.Context, bookingID, raisedBy, 
 	if err := s.repo.WithTx(ctx, func(tx *sqlx.Tx) error {
 		d := &models.Dispute{
 			PaymentIntentID: intent.ID,
-			GigID:           intent.GigID,
+			ServiceID:       intent.ServiceID,
 			BookingID:       bID,
 			RaisedBy:        raiser,
 			Status:          models.DisputeStatusOpen,
@@ -520,7 +520,7 @@ func (s *PaymentService) RaiseDispute(ctx context.Context, bookingID, raisedBy, 
 		Type:               payment.EventDisputeRaised,
 		PaymentIntentID:    intent.ID.String(),
 		BookingID:          bID.String(),
-		GigID:              nullUUIDString(intent.GigID),
+		ServiceID:          nullUUIDString(intent.ServiceID),
 		WorkflowInstanceID: nullUUIDString(intent.WorkflowInstanceID),
 		Currency:           intent.Currency,
 		FailureReason:      reason,
@@ -586,7 +586,7 @@ func (s *PaymentService) ResolveDispute(ctx context.Context, disputeID, resolved
 		Type:               payment.EventDisputeResolved,
 		PaymentIntentID:    intent.ID.String(),
 		BookingID:          intent.BookingID.String(),
-		GigID:              nullUUIDString(intent.GigID),
+		ServiceID:          nullUUIDString(intent.ServiceID),
 		WorkflowInstanceID: nullUUIDString(intent.WorkflowInstanceID),
 		Currency:           intent.Currency,
 	})
@@ -822,7 +822,7 @@ func (s *PaymentService) mockWithEvents(mock *payment.MockPaymentProvider, inten
 		if intent != nil {
 			e.PaymentIntentID = intent.ID.String()
 			e.BookingID = intent.BookingID.String()
-			e.GigID = nullUUIDString(intent.GigID)
+			e.ServiceID = nullUUIDString(intent.ServiceID)
 			e.WorkflowInstanceID = nullUUIDString(intent.WorkflowInstanceID)
 			if e.Currency == "" {
 				e.Currency = intent.Currency

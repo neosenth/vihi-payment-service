@@ -32,7 +32,7 @@ func (s InternalStatus) Valid() bool {
 }
 
 // EventType is the provider-agnostic internal event published to NATS for
-// gig-service to consume (PIVOT_IMPLEMENTATION_PLAN.md §2.5). A real adapter's
+// booking-service to consume (PIVOT_IMPLEMENTATION_PLAN.md §2.5). A real adapter's
 // HandleWebhook translates PSP webhooks into exactly these events, so the
 // downstream consumer never learns which provider is in use.
 type EventType string
@@ -62,7 +62,7 @@ const (
 )
 
 // InternalEvent is the provider-agnostic event the service publishes to NATS
-// after an authoritative money transition. It carries everything gig-service
+// after an authoritative money transition. It carries everything booking-service
 // needs to drive a version-CAS workflow transition, deduplicated by EventID.
 // (PIVOT_IMPLEMENTATION_PLAN.md §2.5.)
 type InternalEvent struct {
@@ -70,7 +70,7 @@ type InternalEvent struct {
 	EventID            string         `json:"event_id"`
 	PaymentIntentID    string         `json:"payment_intent_id,omitempty"`
 	BookingID          string         `json:"booking_id,omitempty"`
-	GigID              string         `json:"gig_id,omitempty"`
+	ServiceID          string         `json:"service_id,omitempty"`
 	WorkflowInstanceID string         `json:"workflow_instance_id,omitempty"`
 	AmountMinor        int64          `json:"amount_minor,omitempty"`
 	NetMinor           int64          `json:"net_minor,omitempty"`

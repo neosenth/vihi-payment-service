@@ -32,7 +32,7 @@ import (
 // PaymentProvider ports-&-adapters seam (MockPaymentProvider by default).
 //
 // This file is the service bootstrap. It mirrors the structure of
-// vihi-gig-service/cmd/server/main.go: config -> DB pool -> repositories ->
+// vihi-booking-service/cmd/server/main.go: config -> DB pool -> repositories ->
 // PaymentProvider (selected from cfg.Payment.Provider) -> NATS publisher ->
 // service -> Connect handlers (public + internal) on the h2c mux + grpcreflect
 // + account-deletion worker. The server is HTTP/2 (h2c) ready.
@@ -55,7 +55,7 @@ func main() {
 	// Repository
 	repo := repository.NewRepository(db)
 
-	// Optional NATS producer for payment internal events (consumed by gig-service).
+	// Optional NATS producer for payment internal events (consumed by booking-service).
 	var producer *natspkg.Producer
 	if len(cfg.NATS.Servers) > 0 && cfg.NATS.PaymentEventsSubject != "" {
 		producer, err = natspkg.NewProducer(cfg.NATS.Servers, cfg.NATS.AuthToken, cfg.NATS.PaymentEventsSubject)

@@ -448,7 +448,7 @@ func TestInvariant_MockOnlyEmits_NoSelfAppliedTransition(t *testing.T) {
 	applied := &captureEmitter{}
 	// Emit that records but does NOT feed anything back into the provider — the
 	// provider cannot observe or react to it. This mirrors the real wiring where
-	// the consumer (gig-service) is the sole applier of transitions.
+	// the consumer (booking-service) is the sole applier of transitions.
 	p := NewMockPaymentProvider(MockConfig{Mode: MockModeInstant, Currency: "INR", Emit: applied.emit})
 
 	// Drive the full happy path. Each call returns a status REFLECTING the
