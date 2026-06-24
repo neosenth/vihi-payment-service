@@ -28,14 +28,12 @@ func (h *InternalPaymentHandler) CreateAdvanceIntent(ctx context.Context, req *c
 	intent, checkout, err := h.svc.CreateAdvanceIntent(ctx, service.CreateAdvanceParams{
 		IdempotencyKey:     m.GetIdempotencyKey(),
 		BookingID:          m.GetBookingId(),
-		GigID:              m.GetGigId(),
 		PayerID:            m.GetPayerId(),
 		PayeeID:            m.GetPayeeId(),
 		ServiceAmountMinor: m.GetServiceAmountMinor(),
 		PlatformFeeMinor:   m.GetPlatformFeeMinor(),
 		Currency:           m.GetCurrency(),
 		PayoutAccountRef:   m.GetPayoutAccountRef(),
-		WorkflowInstanceID: m.GetWorkflowInstanceId(),
 	})
 	if err != nil {
 		return nil, toConnectErr(err)
