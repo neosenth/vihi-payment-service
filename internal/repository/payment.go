@@ -440,6 +440,33 @@ func (r *Repository) UpsertPayoutAccount(ctx context.Context, a *models.Provider
 	return out, nil
 }
 
+// GetPayoutStatusesByUsers returns the internal_status of each user's payout
+// account, keyed by user id. Users without an account row are absent (the
+// caller treats absent as "none").
+func (r *Repository) GetPayoutStatusesByUsers(ctx context.Context, userIDs []uuid.UUID) (map[string]string, error) {
+	out := make(map[string]string, len(userIDs))
+	if len(userIDs) == 0 {
+		return out, nil
+	}
+	q, args, err := sqlx.In(`SELECT user_id::text AS user_id, internal_status FROM provider_payout_accounts WHERE user_id IN (?)`, userIDs)
+	if err != nil {
+		return nil, fmt.Errorf("build payout-status query: %w", err)
+	}
+	q = r.db.Rebind(q)
+	type statusRow struct {
+		UserID string `db:"user_id"`
+		Status string `db:"internal_status"`
+	}
+	var rows []statusRow
+	if err := r.db.SelectContext(ctx, &rows, q, args...); err != nil {
+		return nil, fmt.Errorf("get payout statuses: %w", err)
+	}
+	for _, rr := range rows {
+		out[rr.UserID] = rr.Status
+	}
+	return out, nil
+}
+
 // GetPayoutAccount returns a user's payout account, or (nil, nil).
 func (r *Repository) GetPayoutAccount(ctx context.Context, userID uuid.UUID) (*models.ProviderPayoutAccount, error) {
 	const q = `SELECT ` + payoutAccountColumns + ` FROM provider_payout_accounts WHERE user_id = $1`

@@ -624,6 +624,19 @@ func (s *PaymentService) CreatePayoutAccount(ctx context.Context, userID string)
 	return s.repo.UpsertPayoutAccount(ctx, acct)
 }
 
+// GetPayoutStatuses returns the payout-account internal_status for each user id,
+// keyed by user id. Malformed ids are skipped; users without an account are
+// absent (caller defaults absent to "none"). Batched for the admin console.
+func (s *PaymentService) GetPayoutStatuses(ctx context.Context, userIDs []string) (map[string]string, error) {
+	ids := make([]uuid.UUID, 0, len(userIDs))
+	for _, raw := range userIDs {
+		if id, err := uuid.Parse(raw); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	return s.repo.GetPayoutStatusesByUsers(ctx, ids)
+}
+
 // GetPayoutAccount returns a user's payout account.
 func (s *PaymentService) GetPayoutAccount(ctx context.Context, userID string) (*models.ProviderPayoutAccount, error) {
 	uID, err := uuid.Parse(userID)

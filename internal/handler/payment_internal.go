@@ -6,6 +6,7 @@ import (
 	"connectrpc.com/connect"
 	paymentv1 "git.xsenth.com/neosenth/vihi-gen-go/payment/v1"
 	"git.xsenth.com/neosenth/vihi-gen-go/payment/v1/paymentv1connect"
+	"git.xsenth.com/neosenth/vihi-payment-service/internal/models"
 	"git.xsenth.com/neosenth/vihi-payment-service/internal/service"
 )
 
@@ -114,6 +115,27 @@ func (h *InternalPaymentHandler) GetPayoutAccount(ctx context.Context, req *conn
 		return nil, toConnectErr(err)
 	}
 	return connect.NewResponse(&paymentv1.GetPayoutAccountResponse{Account: payoutAccountToProto(acct)}), nil
+}
+
+// GetPayoutAccountStatuses returns each user's payout status (NONE when no
+// account exists) for the admin console. Batched to avoid N+1.
+func (h *InternalPaymentHandler) GetPayoutAccountStatuses(ctx context.Context, req *connect.Request[paymentv1.GetPayoutAccountStatusesRequest]) (*connect.Response[paymentv1.GetPayoutAccountStatusesResponse], error) {
+	statuses, err := h.svc.GetPayoutStatuses(ctx, req.Msg.GetUserIds())
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	entries := make([]*paymentv1.PayoutAccountStatusEntry, 0, len(req.Msg.GetUserIds()))
+	for _, id := range req.Msg.GetUserIds() {
+		status := statuses[id]
+		if status == "" {
+			status = models.PayoutAccountStatusNone
+		}
+		entries = append(entries, &paymentv1.PayoutAccountStatusEntry{
+			UserId: id,
+			Status: payoutAccountStatusToProto(status),
+		})
+	}
+	return connect.NewResponse(&paymentv1.GetPayoutAccountStatusesResponse{Accounts: entries}), nil
 }
 
 // SuspendPayoutAccount suspends a provider's payout account.
