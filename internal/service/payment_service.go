@@ -820,7 +820,7 @@ func (s *PaymentService) HandleWebhook(ctx context.Context, provider, signature 
 // ---------------------------------------------------------------------------
 
 // providerWithEvents returns the provider bound to an emit func that enriches
-// each emitted event with this intent's identifiers (booking/gig/workflow). For
+// each emitted event with this intent's identifiers (booking/service). For
 // the mock that means re-wrapping it; for any other provider it returns the
 // provider unchanged (events flow via HandleWebhook there).
 func (s *PaymentService) providerWithEvents(intent *models.PaymentIntent) payment.PaymentProvider {
