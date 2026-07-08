@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"strings"
 
-	"git.xsenth.com/neosenth/vihi-payment-service/internal/payment"
+	"github.com/neosenth/vihi-payment-service/internal/payment"
 	"github.com/google/uuid"
 	"github.com/nats-io/nats.go"
 )

@@ -12,9 +12,9 @@ import (
 	"fmt"
 	"strings"
 
-	"git.xsenth.com/neosenth/vihi-payment-service/internal/models"
-	"git.xsenth.com/neosenth/vihi-payment-service/internal/payment"
-	"git.xsenth.com/neosenth/vihi-payment-service/internal/repository"
+	"github.com/neosenth/vihi-payment-service/internal/models"
+	"github.com/neosenth/vihi-payment-service/internal/payment"
+	"github.com/neosenth/vihi-payment-service/internal/repository"
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 )

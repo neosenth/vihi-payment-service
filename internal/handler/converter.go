@@ -3,9 +3,9 @@ package handler
 import (
 	"database/sql"
 
-	commonv1 "git.xsenth.com/neosenth/vihi-gen-go/common/v1"
-	paymentv1 "git.xsenth.com/neosenth/vihi-gen-go/payment/v1"
-	"git.xsenth.com/neosenth/vihi-payment-service/internal/models"
+	commonv1 "github.com/neosenth/vihi-gen-go/common/v1"
+	paymentv1 "github.com/neosenth/vihi-gen-go/payment/v1"
+	"github.com/neosenth/vihi-payment-service/internal/models"
 	"github.com/google/uuid"
 )
 

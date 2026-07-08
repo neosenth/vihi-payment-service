@@ -8,9 +8,9 @@ import (
 	"errors"
 
 	"connectrpc.com/connect"
-	paymentv1 "git.xsenth.com/neosenth/vihi-gen-go/payment/v1"
-	"git.xsenth.com/neosenth/vihi-gen-go/payment/v1/paymentv1connect"
-	"git.xsenth.com/neosenth/vihi-payment-service/internal/service"
+	paymentv1 "github.com/neosenth/vihi-gen-go/payment/v1"
+	"github.com/neosenth/vihi-gen-go/payment/v1/paymentv1connect"
+	"github.com/neosenth/vihi-payment-service/internal/service"
 )
 
 // Service names for gRPC reflection.

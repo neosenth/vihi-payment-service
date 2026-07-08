@@ -3,7 +3,7 @@ package service
 import (
 	"testing"
 
-	"git.xsenth.com/neosenth/vihi-payment-service/internal/models"
+	"github.com/neosenth/vihi-payment-service/internal/models"
 	"github.com/google/uuid"
 )
 

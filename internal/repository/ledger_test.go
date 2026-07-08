@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
-	"git.xsenth.com/neosenth/vihi-payment-service/internal/models"
+	"github.com/neosenth/vihi-payment-service/internal/models"
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 )
