@@ -30,10 +30,11 @@ func NewProducer(servers []string, authToken, subject string) (*Producer, error)
 	if natsServers == "" {
 		return nil, fmt.Errorf("NATS server URL is empty")
 	}
-	if strings.TrimSpace(authToken) == "" {
-		return nil, fmt.Errorf("NATS auth token is empty")
+	natsOpts := []nats.Option{nats.Name("vihi-payment-service-producer")}
+	if token := strings.TrimSpace(authToken); token != "" {
+		natsOpts = append(natsOpts, nats.Token(token))
 	}
-	nc, err := nats.Connect(natsServers, nats.Token(authToken), nats.Name("vihi-payment-service-producer"))
+	nc, err := nats.Connect(natsServers, natsOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("connect NATS: %w", err)
 	}

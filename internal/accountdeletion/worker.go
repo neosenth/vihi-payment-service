@@ -51,10 +51,14 @@ func NewWorker(db *sqlx.DB, servers []string, token, subject string) *Worker {
 // Start connects, subscribes, and runs the consume loop until ctx is cancelled.
 // A missing NATS config is a no-op (returns nil) so dev without NATS still boots.
 func (w *Worker) Start(ctx context.Context) error {
-	if w == nil || w.db == nil || len(w.servers) == 0 || strings.TrimSpace(w.token) == "" || strings.TrimSpace(w.subject) == "" {
+	if w == nil || w.db == nil || len(w.servers) == 0 || strings.TrimSpace(w.subject) == "" {
 		return nil
 	}
-	nc, err := nats.Connect(strings.Join(w.servers, ","), nats.Token(w.token), nats.Name("vihi-payment-service-account-deletion"))
+	natsOpts := []nats.Option{nats.Name("vihi-payment-service-account-deletion")}
+	if token := strings.TrimSpace(w.token); token != "" {
+		natsOpts = append(natsOpts, nats.Token(token))
+	}
+	nc, err := nats.Connect(strings.Join(w.servers, ","), natsOpts...)
 	if err != nil {
 		return fmt.Errorf("connect nats: %w", err)
 	}
